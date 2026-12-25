@@ -12,7 +12,7 @@
       --text: #f8fafc;
       --text-muted: #94a3b8;
 
-      /* Dynamische Figuren-Farben (werden per JS gewechselt) */
+      /* Dynamische Figuren-Farben */
       --accent: #f59e0b;
       --accent-2: #ea580c;
       --accent-glow: rgba(245, 158, 11, 0.42);
@@ -186,7 +186,6 @@
       justify-content: center;
     }
 
-    /* Pulsierende Schallwellen-Ringe */
     .orb-ring {
       position: absolute;
       inset: 18px;
@@ -210,7 +209,6 @@
       border-color: var(--record);
     }
 
-    /* Rotierende Licht-Aura */
     .orb-aura {
       position: absolute;
       inset: 14px;
@@ -233,7 +231,6 @@
       opacity: 0.95;
     }
 
-    /* Glaskugel-Kern */
     .orb-core {
       position: relative;
       width: 142px;
@@ -348,7 +345,7 @@
       font-style: italic;
     }
 
-    /* Moderner Haupt-Button (ohne extra Infotext darunter) */
+    /* Moderner Haupt-Button */
     .controls {
       width: 100%;
       max-width: 500px;
@@ -556,7 +553,7 @@
 
   <script>
     // =========================================================
-    // 1. KONFIGURATION & FIGUREN-THEMES
+    // 1. KONFIGURATION & FIGUREN MIT EIGENEN KI-STIMMEN
     // =========================================================
     const TEXT_MODEL = "gemini-3.5-flash-lite";
     const TTS_MODEL = "gemini-2.5-flash-preview-tts";
@@ -602,7 +599,7 @@ WICHTIGE VERHALTENSREGELN:
     };
 
     // =========================================================
-    // 2. ZUSTANDSVARIABLEN & DOM
+    // 2. ZUSTANDSVARIABLEN, AUDIOCONTEXT & DOM
     // =========================================================
     let currentCharKey = "beethoven";
     let chatHistory = [];
@@ -611,7 +608,10 @@ WICHTIGE VERHALTENSREGELN:
     let finalTranscript = "";
     let interimTranscript = "";
     let recognition = null;
-    let currentAudio = null;
+
+    // AudioContext für saubere, mobile-kompatible PCM-Wiedergabe
+    let audioCtx = null;
+    let currentSourceNode = null;
 
     const characterPillsEl = document.getElementById("characterPills");
     const charNameEl = document.getElementById("charName");
@@ -630,7 +630,32 @@ WICHTIGE VERHALTENSREGELN:
     const closeModalBtn = document.getElementById("closeModalBtn");
 
     // =========================================================
-    // 3. INITIALISIERUNG & NFC-PARAMETER
+    // 3. AUDIOCONTEXT ENTSPERREN (WICHTIG FÜR ANDROID & iOS!)
+    // =========================================================
+    function unlockAudio() {
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContextClass) return;
+      if (!audioCtx) {
+        audioCtx = new AudioContextClass();
+      }
+      if (audioCtx.state === "suspended") {
+        audioCtx.resume().catch(() => {});
+      }
+    }
+
+    function stopAudio() {
+      if (currentSourceNode) {
+        try {
+          currentSourceNode.onended = null;
+          currentSourceNode.stop();
+          currentSourceNode.disconnect();
+        } catch (_) {}
+        currentSourceNode = null;
+      }
+    }
+
+    // =========================================================
+    // 4. INITIALISIERUNG & NFC-PARAMETER
     // =========================================================
     function init() {
       speakBtnIcon.innerHTML = ICON_MIC;
@@ -681,7 +706,7 @@ WICHTIGE VERHALTENSREGELN:
     }
 
     // =========================================================
-    // 4. API-KEY VERWALTUNG (RECHTS OBEN)
+    // 5. API-KEY VERWALTUNG (RECHTS OBEN)
     // =========================================================
     function getApiKey() {
       return localStorage.getItem("gemini_api_key") || "";
@@ -711,7 +736,7 @@ WICHTIGE VERHALTENSREGELN:
     });
 
     // =========================================================
-    // 5. SPRACHERKENNUNG (1. KLICK START, 2. KLICK ABSENDEN)
+    // 6. SPRACHERKENNUNG (1. KLICK START, 2. KLICK ABSENDEN)
     // =========================================================
     function setupSpeechRecognition() {
       const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -751,7 +776,7 @@ WICHTIGE VERHALTENSREGELN:
         }
       };
 
-      // Android-Fix: Bei Sprechpausen nahtlos weiterhören, bis Nutzer selbst absendet
+      // Android-Fix: Bei Sprechpausen weiterhören, bis Nutzer selbst absendet
       recognition.onend = () => {
         if (isRecording) {
           try {
@@ -778,6 +803,9 @@ WICHTIGE VERHALTENSREGELN:
     }
 
     speakBtn.addEventListener("click", () => {
+      // Direkt beim echten Nutzer-Klick AudioContext entsperren!
+      unlockAudio();
+
       if (isProcessing) return;
 
       if (!getApiKey()) {
@@ -837,7 +865,7 @@ WICHTIGE VERHALTENSREGELN:
     }
 
     // =========================================================
-    // 6. GEMINI 3.5 FLASH-LITE (OHNE GOOGLE-SUCHE)
+    // 7. GEMINI 3.5 FLASH-LITE (OHNE GOOGLE-SUCHE)
     // =========================================================
     async function sendToGemini(userText) {
       const apiKey = getApiKey();
@@ -880,7 +908,7 @@ WICHTIGE VERHALTENSREGELN:
 
         const data = await response.json();
         if (!response.ok) {
-          throw new Error(data.error?.message || "API-Fehler");
+          throw new Error(data.error?.message || "Text-API-Fehler");
         }
 
         const replyText =
@@ -893,12 +921,14 @@ WICHTIGE VERHALTENSREGELN:
         });
 
         displayTextEl.textContent = replyText;
-        await speakResponse(replyText, char.voice, apiKey);
+
+        // Natürliche Gemini KI-Stimme generieren & über AudioContext abspielen
+        await playAudioResponse(replyText, char.voice, apiKey);
 
       } catch (err) {
         console.error(err);
         setOrbState("idle", "Fehler");
-        displayTextEl.textContent = `Fehler: ${err.message}. Prüfe bitte deinen API-Schlüssel rechts oben.`;
+        displayTextEl.textContent = `Fehler: ${err.message}`;
       } finally {
         isProcessing = false;
         speakBtn.disabled = false;
@@ -907,10 +937,10 @@ WICHTIGE VERHALTENSREGELN:
     }
 
     // =========================================================
-    // 7. SPRACHAUSGABE (GEMINI TTS + BROWSER-FALLBACK)
+    // 8. NATÜRLICHE KI-STIMME (GEMINI TTS + AUDIOCONTEXT PCM)
     // =========================================================
-    async function speakResponse(text, voiceName, apiKey) {
-      setOrbState("speaking", "Spricht");
+    async function playAudioResponse(text, voiceName, apiKey) {
+      setOrbState("thinking", "Stimme wird geladen...");
 
       try {
         const ttsRes = await fetch(
@@ -924,7 +954,7 @@ WICHTIGE VERHALTENSREGELN:
                 responseModalities: ["AUDIO"],
                 speechConfig: {
                   voiceConfig: {
-                    prebuiltVoiceConfig: { voiceName: voiceName || "Aoede" }
+                    prebuiltVoiceConfig: { voiceName: voiceName }
                   }
                 }
               }
@@ -933,91 +963,91 @@ WICHTIGE VERHALTENSREGELN:
         );
 
         const ttsData = await ttsRes.json();
-        const inlineAudio = ttsData.candidates?.[0]?.content?.parts?.[0]?.inlineData;
-
-        if (ttsRes.ok && inlineAudio?.data) {
-          const wavBlob = pcmBase64ToWavBlob(inlineAudio.data, 24000);
-          const audioUrl = URL.createObjectURL(wavBlob);
-          await playAudioUrl(audioUrl);
-          URL.revokeObjectURL(audioUrl);
-          setOrbState("idle", "Bereit");
-          return;
+        if (!ttsRes.ok) {
+          throw new Error(ttsData.error?.message || "TTS-API-Fehler");
         }
-      } catch (e) {
-        console.warn("Gemini TTS nicht verfügbar, nutze Browser-Stimme:", e);
-      }
 
-      fallbackBrowserTTS(text);
+        // Sicher nach dem inlineData-Part mit den Audiodaten suchen
+        const parts = ttsData.candidates?.[0]?.content?.parts || [];
+        const audioPart = parts.find(p => p.inlineData && p.inlineData.data);
+
+        if (!audioPart) {
+          throw new Error("Keine Audiodaten von Gemini TTS erhalten.");
+        }
+
+        const base64Data = audioPart.inlineData.data;
+        const mimeType = audioPart.inlineData.mimeType || "audio/L16;codec=pcm;rate=24000";
+
+        unlockAudio();
+        if (audioCtx.state === "suspended") {
+          await audioCtx.resume();
+        }
+
+        const audioBuffer = await decodeGeminiAudio(base64Data, mimeType);
+        await playAudioBuffer(audioBuffer);
+        setOrbState("idle", "Bereit");
+
+      } catch (err) {
+        console.error("TTS-Fehler:", err);
+        // KEINE Roboterstimme als Fallback – stattdessen sauberer Hinweis im Status-Badge
+        setOrbState("idle", `Audio-Hinweis: ${err.message.slice(0, 45)}`);
+      }
     }
 
-    function playAudioUrl(url) {
+    async function decodeGeminiAudio(base64, mimeType) {
+      const binaryString = atob(base64);
+      const len = binaryString.length;
+      const bytes = new Uint8Array(len);
+      for (let i = 0; i < len; i++) {
+        bytes[i] = binaryString.charCodeAt(i);
+      }
+
+      // Falls Gemini bereits WAV/MP3/OGG liefert, nativ dekodieren
+      const lowerMime = mimeType.toLowerCase();
+      if (!lowerMime.includes("pcm") && !lowerMime.includes("l16")) {
+        return await audioCtx.decodeAudioData(bytes.buffer.slice(0));
+      }
+
+      // Raw PCM (16-bit Signed Little-Endian, Mono) direkt in AudioBuffer wandeln
+      const rateMatch = mimeType.match(/rate=(\d+)/i);
+      const sampleRate = rateMatch ? parseInt(rateMatch[1], 10) : 24000;
+
+      const sampleCount = Math.floor(bytes.byteLength / 2);
+      const dataView = new DataView(bytes.buffer);
+      const audioBuffer = audioCtx.createBuffer(1, sampleCount, sampleRate);
+      const channelData = audioBuffer.getChannelData(0);
+
+      for (let i = 0; i < sampleCount; i++) {
+        const int16 = dataView.getInt16(i * 2, true);
+        channelData[i] = int16 / 32768.0;
+      }
+
+      return audioBuffer;
+    }
+
+    function playAudioBuffer(audioBuffer) {
       return new Promise((resolve) => {
         stopAudio();
-        currentAudio = new Audio(url);
-        currentAudio.onended = () => { currentAudio = null; resolve(); };
-        currentAudio.onerror = () => { currentAudio = null; resolve(); };
-        currentAudio.play().catch(() => resolve());
+        setOrbState("speaking", "Spricht");
+
+        const source = audioCtx.createBufferSource();
+        source.buffer = audioBuffer;
+        source.connect(audioCtx.destination);
+        currentSourceNode = source;
+
+        source.onended = () => {
+          if (currentSourceNode === source) {
+            currentSourceNode = null;
+          }
+          resolve();
+        };
+
+        source.start(0);
       });
     }
 
-    function fallbackBrowserTTS(text) {
-      if (!("speechSynthesis" in window)) {
-        setOrbState("idle", "Bereit");
-        return;
-      }
-      window.speechSynthesis.cancel();
-      const utterance = new SpeechSynthesisUtterance(text);
-      utterance.lang = "de-DE";
-      utterance.onend = () => setOrbState("idle", "Bereit");
-      utterance.onerror = () => setOrbState("idle", "Bereit");
-      window.speechSynthesis.speak(utterance);
-    }
-
-    function stopAudio() {
-      if (currentAudio) {
-        currentAudio.pause();
-        currentAudio = null;
-      }
-      if ("speechSynthesis" in window) {
-        window.speechSynthesis.cancel();
-      }
-    }
-
-    function pcmBase64ToWavBlob(base64, sampleRate = 24000) {
-      const binaryString = atob(base64);
-      const pcmLength = binaryString.length;
-      const buffer = new ArrayBuffer(44 + pcmLength);
-      const view = new DataView(buffer);
-
-      const writeStr = (offset, str) => {
-        for (let i = 0; i < str.length; i++) {
-          view.setUint8(offset + i, str.charCodeAt(i));
-        }
-      };
-
-      writeStr(0, "RIFF");
-      view.setUint32(4, 36 + pcmLength, true);
-      writeStr(8, "WAVE");
-      writeStr(12, "fmt ");
-      view.setUint32(16, 16, true);
-      view.setUint16(20, 1, true);
-      view.setUint16(22, 1, true);
-      view.setUint32(24, sampleRate, true);
-      view.setUint32(28, sampleRate * 2, true);
-      view.setUint16(32, 2, true);
-      view.setUint16(34, 16, true);
-      writeStr(36, "data");
-      view.setUint32(40, pcmLength, true);
-
-      for (let i = 0; i < pcmLength; i++) {
-        view.setUint8(44 + i, binaryString.charCodeAt(i));
-      }
-
-      return new Blob([buffer], { type: "audio/wav" });
-    }
-
     // =========================================================
-    // 8. HELFER
+    // 9. HELFER
     // =========================================================
     function setOrbState(state, label) {
       orbWrapper.className = "orb-wrapper" + (state !== "idle" ? ` ${state}` : "");
