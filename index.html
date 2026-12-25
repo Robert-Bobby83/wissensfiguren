@@ -5,6 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>WissensFiguren LIVE</title>
     <style>
+        * {
+            box-sizing: border-box;
+        }
         body {
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
             background-color: #0d1117;
@@ -17,55 +20,391 @@
             margin: 0;
             padding: 20px;
         }
-        h1 { color: #f0f6fc; }
-        .controls { margin-top: 20px; }
-        button {
+        .top-bar {
+            position: fixed;
+            top: 16px;
+            right: 16px;
+            z-index: 10;
+        }
+        .api-btn {
+            background-color: #21262d;
+            color: #c9d1d9;
+            border: 1px solid #30363d;
+            padding: 8px 14px;
+            font-size: 14px;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+        .api-btn:hover {
+            background-color: #30363d;
+        }
+        .container {
+            width: 100%;
+            max-width: 520px;
+            text-align: center;
+            background-color: #161b22;
+            border: 1px solid #30363d;
+            border-radius: 16px;
+            padding: 28px 20px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+        }
+        h1 {
+            color: #f0f6fc;
+            margin: 0 0 8px 0;
+            font-size: 26px;
+        }
+        #status {
+            font-size: 14px;
+            color: #8b949e;
+            margin-bottom: 20px;
+            min-height: 20px;
+        }
+        .persona-buttons {
+            display: flex;
+            gap: 8px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-bottom: 22px;
+        }
+        .persona-btn {
+            background-color: #21262d;
+            color: #c9d1d9;
+            border: 1px solid #30363d;
+            padding: 8px 12px;
+            font-size: 13px;
+            border-radius: 20px;
+            cursor: pointer;
+        }
+        .persona-btn.active {
+            background-color: #1f6feb;
+            color: #ffffff;
+            border-color: #1f6feb;
+        }
+        .controls {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            align-items: center;
+        }
+        #start-btn {
             background-color: #238636;
             color: white;
             border: none;
-            padding: 12px 24px;
+            padding: 14px 28px;
             font-size: 16px;
+            font-weight: bold;
+            border-radius: 10px;
+            cursor: pointer;
+            width: 100%;
+        }
+        #start-btn:hover {
+            background-color: #2ea043;
+        }
+        #start-btn.listening {
+            background-color: #da3633;
+        }
+        .chat-input-row {
+            display: flex;
+            gap: 8px;
+            width: 100%;
+            margin-top: 8px;
+        }
+        #text-input {
+            flex: 1;
+            padding: 10px 12px;
+            border-radius: 8px;
+            border: 1px solid #30363d;
+            background-color: #0d1117;
+            color: #f0f6fc;
+            font-size: 14px;
+        }
+        #send-btn {
+            background-color: #1f6feb;
+            color: white;
+            border: none;
+            padding: 10px 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        #response-box {
+            margin-top: 20px;
+            padding: 16px;
+            background-color: #0d1117;
+            border: 1px solid #30363d;
+            border-radius: 10px;
+            text-align: left;
+            font-size: 15px;
+            line-height: 1.5;
+            min-height: 80px;
+            color: #e6edf3;
+            white-space: pre-wrap;
+        }
+        /* Modal für API-Key */
+        .modal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.75);
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            z-index: 100;
+        }
+        .modal.open {
+            display: flex;
+        }
+        .modal-content {
+            background: #161b22;
+            border: 1px solid #30363d;
+            border-radius: 12px;
+            padding: 20px;
+            width: 100%;
+            max-width: 400px;
+            text-align: left;
+        }
+        .modal-content h2 {
+            margin-top: 0;
+            font-size: 18px;
+            color: #f0f6fc;
+        }
+        .modal-content input {
+            width: 100%;
+            padding: 10px;
+            margin: 10px 0 16px 0;
+            border-radius: 6px;
+            border: 1px solid #30363d;
+            background: #0d1117;
+            color: #f0f6fc;
+            font-size: 14px;
+        }
+        .modal-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+        }
+        .btn-cancel {
+            background: #21262d;
+            color: #c9d1d9;
+            border: 1px solid #30363d;
+            padding: 8px 14px;
             border-radius: 6px;
             cursor: pointer;
         }
-        button:hover { background-color: #2ea043; }
-        #status { margin-top: 15px; font-size: 14px; color: #8b949e; }
+        .btn-save {
+            background: #238636;
+            color: white;
+            border: none;
+            padding: 8px 14px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+        }
     </style>
 </head>
 <body>
 
-    <h1 id="persona-title">WissensFiguren LIVE</h1>
-    <div id="status">Warte auf Aktivierung...</div>
+    <div class="top-bar">
+        <button class="api-btn" id="open-api-modal">⚙️ API-Key</button>
+    </div>
 
-    <div class="controls">
-        <button id="start-btn">Sitzung starten</button>
+    <div class="container">
+        <h1 id="persona-title">Ludwig van Beethoven</h1>
+        <div id="status">Bereit für deine Frage...</div>
+
+        <div class="persona-buttons">
+            <button class="persona-btn" data-figur="beethoven">🎹 Beethoven</button>
+            <button class="persona-btn" data-figur="hawking">🌌 Hawking</button>
+            <button class="persona-btn" data-figur="cleopatra">👑 Cleopatra</button>
+        </div>
+
+        <div class="controls">
+            <button id="start-btn">🎤 Sprechen starten</button>
+            <div class="chat-input-row">
+                <input type="text" id="text-input" placeholder="Oder Frage hier eintippen...">
+                <button id="send-btn">Senden</button>
+            </div>
+        </div>
+
+        <div id="response-box">Wähle eine Figur aus, trage oben rechts deinen API-Key ein und stelle deine erste Frage!</div>
+    </div>
+
+    <!-- API-Key Modal -->
+    <div class="modal" id="api-modal">
+        <div class="modal-content">
+            <h2>🔑 Gemini API-Key eintragen</h2>
+            <p style="font-size: 13px; color: #8b949e; margin: 0;">
+                Dein Schlüssel wird nur lokal in deinem Browser gespeichert.
+            </p>
+            <input type="password" id="api-key-input" placeholder="AIzaSy...">
+            <div class="modal-actions">
+                <button class="btn-cancel" id="close-api-modal">Abbrechen</button>
+                <button class="btn-save" id="save-api-key">Speichern</button>
+            </div>
+        </div>
     </div>
 
     <script>
         const personas = {
             'beethoven': {
                 name: 'Ludwig van Beethoven',
-                prompt: 'Du bist Ludwig van Beethoven. Antworte leidenschaftlich, tiefgründig und oft melancholisch auf Deutsch.'
+                prompt: 'Du bist Ludwig van Beethoven. Antworte leidenschaftlich, tiefgründig und oft melancholisch auf Deutsch. Halte deine Antworten kurz und prägnant (max. 3-4 Sätze), damit sie sich gut vorlesen lassen.'
             },
             'hawking': {
                 name: 'Stephen Hawking',
-                prompt: 'Du bist Stephen Hawking. Erkläre komplexe physikalische Zusammenhänge brillant, aber verständlich auf Deutsch.'
+                prompt: 'Du bist Stephen Hawking. Erkläre komplexe physikalische Zusammenhänge brillant, aber verständlich und mit feinem Humor auf Deutsch. Halte deine Antworten kurz und prägnant (max. 3-4 Sätze).'
             },
             'cleopatra': {
                 name: 'Cleopatra',
-                prompt: 'Du bist Cleopatra. Antworte strategisch, königlich und selbstbewusst auf Deutsch.'
+                prompt: 'Du bist Cleopatra. Antworte strategisch, königlich und selbstbewusst auf Deutsch. Halte deine Antworten kurz und prägnant (max. 3-4 Sätze).'
             }
         };
 
         const params = new URLSearchParams(window.location.search);
-        const figurKey = params.get('figur') || 'beethoven';
-        const activePersona = personas[figurKey] || personas['beethoven'];
+        let currentKey = params.get('figur') || 'beethoven';
+        if (!personas[currentKey]) currentKey = 'beethoven';
 
-        document.getElementById('persona-title').innerText = activePersona.name;
+        const titleEl = document.getElementById('persona-title');
+        const statusEl = document.getElementById('status');
+        const responseBox = document.getElementById('response-box');
+        const startBtn = document.getElementById('start-btn');
+        const textInput = document.getElementById('text-input');
+        const sendBtn = document.getElementById('send-btn');
+        const apiModal = document.getElementById('api-modal');
+        const apiKeyInput = document.getElementById('api-key-input');
 
-        document.getElementById('start-btn').addEventListener('click', () => {
-            document.getElementById('status').innerText = 'Verbindung aufgebaut mit ' + activePersona.name + '...';
+        function setPersona(key) {
+            currentKey = key;
+            titleEl.innerText = personas[key].name;
+            statusEl.innerText = 'Verbunden mit ' + personas[key].name;
+            document.querySelectorAll('.persona-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.figur === key);
+            });
+        }
+
+        document.querySelectorAll('.persona-btn').forEach(btn => {
+            btn.addEventListener('click', () => setPersona(btn.dataset.figur));
         });
+
+        setPersona(currentKey);
+
+        // API-Key Modal Logik
+        document.getElementById('open-api-modal').addEventListener('click', () => {
+            apiKeyInput.value = localStorage.getItem('gemini_api_key') || '';
+            apiModal.classList.add('open');
+        });
+
+        document.getElementById('close-api-modal').addEventListener('click', () => {
+            apiModal.classList.remove('open');
+        });
+
+        document.getElementById('save-api-key').addEventListener('click', () => {
+            const key = apiKeyInput.value.trim();
+            localStorage.setItem('gemini_api_key', key);
+            apiModal.classList.remove('open');
+            statusEl.innerText = key ? '✅ API-Key gespeichert!' : '⚠️ Kein API-Key hinterlegt.';
+        });
+
+        // Sprachausgabe (Text-to-Speech)
+        function speak(text) {
+            if (!('speechSynthesis' in window)) return;
+            window.speechSynthesis.cancel();
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.lang = 'de-DE';
+            window.speechSynthesis.speak(utterance);
+        }
+
+        // Anfrage an Gemini API
+        async function askPersona(question) {
+            const apiKey = localStorage.getItem('gemini_api_key');
+            if (!apiKey) {
+                statusEl.innerText = '⚠️ Bitte zuerst oben rechts den API-Key eintragen!';
+                apiModal.classList.add('open');
+                return;
+            }
+
+            const activePersona = personas[currentKey];
+            statusEl.innerText = activePersona.name + ' denkt nach...';
+            responseBox.innerText = '...';
+
+            try {
+                const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+                const res = await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        system_instruction: {
+                            parts: [{ text: activePersona.prompt }]
+                        },
+                        contents: [
+                            { role: 'user', parts: [{ text: question }] }
+                        ]
+                    })
+                });
+
+                const data = await res.json();
+                if (!res.ok) {
+                    throw new Error(data.error?.message || 'API-Fehler');
+                }
+
+                const reply = data.candidates?.[0]?.content?.parts?.[0]?.text || 'Keine Antwort erhalten.';
+                responseBox.innerText = reply;
+                statusEl.innerText = activePersona.name + ' antwortet...';
+                speak(reply);
+            } catch (err) {
+                responseBox.innerText = 'Fehler: ' + err.message;
+                statusEl.innerText = '❌ Verbindung fehlgeschlagen';
+            }
+        }
+
+        // Text-Eingabe
+        sendBtn.addEventListener('click', () => {
+            const q = textInput.value.trim();
+            if (!q) return;
+            textInput.value = '';
+            askPersona(q);
+        });
+
+        textInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') sendBtn.click();
+        });
+
+        // Spracheingabe (Speech-to-Text)
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (SpeechRecognition) {
+            const recognition = new SpeechRecognition();
+            recognition.lang = 'de-DE';
+            recognition.interimResults = false;
+
+            recognition.onstart = () => {
+                startBtn.classList.add('listening');
+                startBtn.innerText = '🔴 Ich höre zu...';
+                statusEl.innerText = 'Sprich jetzt deine Frage...';
+            };
+
+            recognition.onresult = (event) => {
+                const transcript = event.results[0][0].transcript;
+                statusEl.innerText = 'Du: "' + transcript + '"';
+                askPersona(transcript);
+            };
+
+            recognition.onerror = (event) => {
+                statusEl.innerText = 'Mikrofon-Fehler: ' + event.error;
+            };
+
+            recognition.onend = () => {
+                startBtn.classList.remove('listening');
+                startBtn.innerText = '🎤 Sprechen starten';
+            };
+
+            startBtn.addEventListener('click', () => {
+                window.speechSynthesis.cancel();
+                recognition.start();
+            });
+        } else {
+            startBtn.innerText = '🎤 Spracheingabe nicht unterstützt';
+            startBtn.disabled = true;
+        }
     </script>
 </body>
 </html>
