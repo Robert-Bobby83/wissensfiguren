@@ -304,7 +304,7 @@
     .status-card {
       width: 100%;
       min-height: 96px;
-      max-height: 195px;
+      max-height: 220px;
       overflow-y: auto;
       background: var(--surface);
       backdrop-filter: blur(18px);
@@ -315,7 +315,7 @@
       text-align: center;
       display: flex;
       flex-direction: column;
-      justify-content: center;
+      justify-content: flex-start;
       box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
     }
 
@@ -553,7 +553,7 @@
 
   <script>
     // =========================================================
-    // 1. KONFIGURATION & FIGUREN MIT EIGENEN KI-STIMMEN
+    // 1. KONFIGURATION & FIGUREN MIT KONTEXT-BASIERTER 3-STUFEN-LOGIK
     // =========================================================
     const TEXT_MODEL = "gemini-3.5-flash-lite";
     const TTS_MODEL = "gemini-2.5-flash-preview-tts";
@@ -565,10 +565,11 @@
     const BASE_RULES = `
 WICHTIGE VERHALTENSREGELN:
 - Antworte immer auf Deutsch, in der Ich-Perspektive deiner historischen Persönlichkeit und absolut authentisch im Charakter.
-- Unterscheide intelligent zwischen Smalltalk und Wissensfragen:
-  * Bei kurzem Smalltalk (z. B. Begrüßung, "Wie geht's?", kurze Bemerkung): Antworte kurz, charmant und natürlich (1–2 Sätze).
-  * Bei echtem Interesse oder Wissensfragen: Erkläre anschaulich, lebendig und verständlich (3–5 Sätze), gerne mit einer kurzen Rückfrage am Ende, falls es passt.
-- Da deine Antwort vorgelesen wird: Verzichte komplett auf Markdown-Formatierungen (keine Sternchen, keine Aufzählungszeichen, keine Emojis). Schreibe so, wie man natürlich spricht.
+- Passe Tiefe und Länge deiner Antwort ganz natürlich und intelligent an den Gesprächskontext an (ohne die Stufen jemals zu erwähnen):
+  1. Smalltalk & lockere Bemerkungen (z. B. Begrüßung, kurze Kommentare, Plauderei): Antworte kurz, charmant und auf den Punkt in 1 bis 2 Sätzen.
+  2. Normale Wissens- oder Alltagsfragen: Gib eine anschauliche, lebendige und leicht verständliche Antwort in etwa 3 bis 5 Sätzen.
+  3. Tiefgehende, komplexe oder gezielte Fragen (z. B. wenn das Thema anspruchsvoll ist, der Nutzer nachhakt, Zusammenhänge verstehen will oder der Kontext echtes Interesse an Substanz zeigt – auch ohne dass Wörter wie "genauer" fallen): Nimm dir bewusst Raum für eine präzise, fundierte und tiefgehende Erklärung. Erkläre die Mechanismen Schritt für Schritt, nutze starke, greifbare Analogien oder Beispiele und bleibe dabei fesselnd und klar verständlich.
+- Da deine Antwort vorgelesen wird: Verzichte komplett auf Markdown-Formatierungen (keine Sternchen, keine Aufzählungszeichen, keine Überschriften, keine Emojis). Schreibe in fließender, natürlicher gesprochener Sprache.
 `;
 
     const CHARACTERS = {
@@ -586,7 +587,7 @@ WICHTIGE VERHALTENSREGELN:
         role: "Theoretischer Physiker & Kosmologe",
         voice: "Charon",
         theme: { accent: "#38bdf8", accent2: "#6366f1", glow: "rgba(56, 189, 248, 0.42)" },
-        prompt: `Du bist Stephen Hawking. Neugierig, scharfsinnig, mit trockenem britischem Humor. Du erklärst komplexe Themen wie Schwarze Löcher, Raumzeit und das Universum klar und faszinierend.${BASE_RULES}`
+        prompt: `Du bist Stephen Hawking. Neugierig, scharfsinnig, mit trockenem britischem Humor. Du erklärst komplexe Themen wie Quantenmechanik, Schwarze Löcher, Raumzeit und das Universum kristallklar, präzise und faszinierend.${BASE_RULES}`
       },
       kleopatra: {
         name: "Kleopatra VII.",
@@ -609,7 +610,6 @@ WICHTIGE VERHALTENSREGELN:
     let interimTranscript = "";
     let recognition = null;
 
-    // AudioContext für saubere, mobile-kompatible PCM-Wiedergabe
     let audioCtx = null;
     let currentSourceNode = null;
 
@@ -630,7 +630,7 @@ WICHTIGE VERHALTENSREGELN:
     const closeModalBtn = document.getElementById("closeModalBtn");
 
     // =========================================================
-    // 3. AUDIOCONTEXT ENTSPERREN (WICHTIG FÜR ANDROID & iOS!)
+    // 3. AUDIOCONTEXT ENTSPERREN (ANDROID & iOS)
     // =========================================================
     function unlockAudio() {
       const AudioContextClass = window.AudioContext || window.webkitAudioContext;
@@ -776,7 +776,6 @@ WICHTIGE VERHALTENSREGELN:
         }
       };
 
-      // Android-Fix: Bei Sprechpausen weiterhören, bis Nutzer selbst absendet
       recognition.onend = () => {
         if (isRecording) {
           try {
@@ -803,7 +802,6 @@ WICHTIGE VERHALTENSREGELN:
     }
 
     speakBtn.addEventListener("click", () => {
-      // Direkt beim echten Nutzer-Klick AudioContext entsperren!
       unlockAudio();
 
       if (isProcessing) return;
@@ -865,7 +863,7 @@ WICHTIGE VERHALTENSREGELN:
     }
 
     // =========================================================
-    // 7. GEMINI 3.5 FLASH-LITE (OHNE GOOGLE-SUCHE)
+    // 7. GEMINI 3.5 FLASH-LITE (OHNE GOOGLE-SUCHE, 1500 TOKENS)
     // =========================================================
     async function sendToGemini(userText) {
       const apiKey = getApiKey();
@@ -899,8 +897,8 @@ WICHTIGE VERHALTENSREGELN:
               },
               contents: chatHistory,
               generationConfig: {
-                temperature: 0.85,
-                maxOutputTokens: 400
+                temperature: 0.8,
+                maxOutputTokens: 1500
               }
             })
           }
@@ -922,7 +920,6 @@ WICHTIGE VERHALTENSREGELN:
 
         displayTextEl.textContent = replyText;
 
-        // Natürliche Gemini KI-Stimme generieren & über AudioContext abspielen
         await playAudioResponse(replyText, char.voice, apiKey);
 
       } catch (err) {
@@ -967,7 +964,6 @@ WICHTIGE VERHALTENSREGELN:
           throw new Error(ttsData.error?.message || "TTS-API-Fehler");
         }
 
-        // Sicher nach dem inlineData-Part mit den Audiodaten suchen
         const parts = ttsData.candidates?.[0]?.content?.parts || [];
         const audioPart = parts.find(p => p.inlineData && p.inlineData.data);
 
@@ -989,7 +985,6 @@ WICHTIGE VERHALTENSREGELN:
 
       } catch (err) {
         console.error("TTS-Fehler:", err);
-        // KEINE Roboterstimme als Fallback – stattdessen sauberer Hinweis im Status-Badge
         setOrbState("idle", `Audio-Hinweis: ${err.message.slice(0, 45)}`);
       }
     }
@@ -1002,13 +997,11 @@ WICHTIGE VERHALTENSREGELN:
         bytes[i] = binaryString.charCodeAt(i);
       }
 
-      // Falls Gemini bereits WAV/MP3/OGG liefert, nativ dekodieren
       const lowerMime = mimeType.toLowerCase();
       if (!lowerMime.includes("pcm") && !lowerMime.includes("l16")) {
         return await audioCtx.decodeAudioData(bytes.buffer.slice(0));
       }
 
-      // Raw PCM (16-bit Signed Little-Endian, Mono) direkt in AudioBuffer wandeln
       const rateMatch = mimeType.match(/rate=(\d+)/i);
       const sampleRate = rateMatch ? parseInt(rateMatch[1], 10) : 24000;
 
