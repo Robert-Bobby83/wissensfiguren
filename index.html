@@ -6,16 +6,21 @@
   <title>WissensFiguren</title>
   <style>
     :root {
-      --bg: #0b0d14;
-      --surface: #151926;
-      --surface-light: #1f2538;
-      --text: #f3f5f9;
-      --text-muted: #94a0b8;
-      --accent: #6c8cff;
-      --accent-glow: rgba(108, 140, 255, 0.45);
-      --danger: #ff4d6d;
-      --danger-glow: rgba(255, 77, 109, 0.45);
-      --success: #38d9a9;
+      --bg: #07090f;
+      --surface: rgba(20, 24, 38, 0.72);
+      --border: rgba(255, 255, 255, 0.1);
+      --text: #f8fafc;
+      --text-muted: #94a3b8;
+
+      /* Dynamische Figuren-Farben (werden per JS gewechselt) */
+      --accent: #f59e0b;
+      --accent-2: #ea580c;
+      --accent-glow: rgba(245, 158, 11, 0.42);
+
+      --record: #ff3b5c;
+      --record-2: #be123c;
+      --record-glow: rgba(255, 59, 92, 0.5);
+      --success: #10b981;
     }
 
     * {
@@ -26,25 +31,45 @@
     }
 
     body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-      background: radial-gradient(circle at 50% 20%, #161c2e 0%, var(--bg) 70%);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg);
       color: var(--text);
       min-height: 100dvh;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: space-between;
-      padding: 20px 20px 32px;
+      padding: 18px 20px 28px;
       overflow-x: hidden;
+      position: relative;
     }
 
-    /* Top Bar mit API-Schlüssel oben rechts */
+    /* Dynamischer Ambient-Hintergrund */
+    body::before {
+      content: "";
+      position: fixed;
+      top: -120px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 520px;
+      height: 520px;
+      background: radial-gradient(circle, var(--accent-glow) 0%, transparent 68%);
+      filter: blur(60px);
+      opacity: 0.55;
+      pointer-events: none;
+      z-index: 0;
+      transition: background 0.6s ease;
+    }
+
+    /* Top Bar – Schlüssel IMMER rechts oben */
     .top-bar {
       width: 100%;
-      max-width: 520px;
+      max-width: 500px;
       display: flex;
-      justify-content: space-between;
       align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      position: relative;
       z-index: 10;
     }
 
@@ -53,19 +78,21 @@
       gap: 8px;
       overflow-x: auto;
       scrollbar-width: none;
-      padding-right: 10px;
+      padding: 2px 0;
     }
     .character-pills::-webkit-scrollbar {
       display: none;
     }
 
     .pill {
-      background: rgba(255, 255, 255, 0.06);
-      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
       color: var(--text-muted);
-      padding: 7px 14px;
+      padding: 8px 15px;
       border-radius: 999px;
-      font-size: 0.85rem;
+      font-size: 0.84rem;
       font-weight: 500;
       cursor: pointer;
       white-space: nowrap;
@@ -73,18 +100,22 @@
     }
 
     .pill.active {
-      background: rgba(108, 140, 255, 0.18);
+      background: rgba(255, 255, 255, 0.12);
       border-color: var(--accent);
       color: var(--text);
-      box-shadow: 0 0 14px rgba(108, 140, 255, 0.25);
+      box-shadow: 0 0 18px var(--accent-glow);
     }
 
+    /* API-Schlüssel fest rechts oben */
     .api-key-btn {
-      width: 40px;
-      height: 40px;
+      margin-left: auto;
+      width: 42px;
+      height: 42px;
       border-radius: 50%;
       border: 1px solid rgba(255, 255, 255, 0.12);
       background: rgba(255, 255, 255, 0.06);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
       color: var(--text-muted);
       display: flex;
       align-items: center;
@@ -92,35 +123,37 @@
       cursor: pointer;
       flex-shrink: 0;
       transition: all 0.25s ease;
-      position: relative;
     }
 
-    .api-key-btn:hover {
-      background: rgba(255, 255, 255, 0.12);
-      color: var(--text);
+    .api-key-btn:active {
+      transform: scale(0.92);
     }
 
     .api-key-btn.has-key {
-      border-color: rgba(56, 217, 169, 0.45);
+      border-color: rgba(16, 185, 129, 0.55);
+      background: rgba(16, 185, 129, 0.12);
       color: var(--success);
+      box-shadow: 0 0 16px rgba(16, 185, 129, 0.25);
     }
 
     .api-key-btn svg {
-      width: 18px;
-      height: 18px;
+      width: 19px;
+      height: 19px;
     }
 
-    /* Zentrum: Figur-Name + Animierter KI-Orb */
+    /* Hauptbühne */
     .stage {
       flex: 1;
       width: 100%;
-      max-width: 520px;
+      max-width: 500px;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 24px;
-      padding: 20px 0;
+      gap: 26px;
+      padding: 16px 0;
+      position: relative;
+      z-index: 5;
     }
 
     .character-header {
@@ -128,103 +161,184 @@
     }
 
     .character-name {
-      font-size: 1.75rem;
+      font-size: 1.9rem;
       font-weight: 700;
-      letter-spacing: -0.02em;
+      letter-spacing: -0.03em;
+      background: linear-gradient(180deg, #ffffff 20%, rgba(255, 255, 255, 0.72) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
       margin-bottom: 4px;
     }
 
     .character-role {
       font-size: 0.9rem;
       color: var(--text-muted);
+      letter-spacing: 0.02em;
     }
 
-    /* KI-Orb */
+    /* Mehrschichtiger, moderner KI-Orb */
     .orb-wrapper {
       position: relative;
-      width: 180px;
-      height: 180px;
+      width: 210px;
+      height: 210px;
       display: flex;
       align-items: center;
       justify-content: center;
     }
 
-    .orb {
-      width: 140px;
-      height: 140px;
+    /* Pulsierende Schallwellen-Ringe */
+    .orb-ring {
+      position: absolute;
+      inset: 18px;
       border-radius: 50%;
-      background: radial-gradient(circle at 30% 30%, #9ab3ff, var(--accent) 55%, #3448a8 100%);
-      box-shadow: 0 0 45px var(--accent-glow), inset 0 0 24px rgba(255, 255, 255, 0.35);
-      transition: transform 0.3s ease, background 0.4s ease, box-shadow 0.4s ease;
-      animation: float 4.5s ease-in-out infinite;
+      border: 1.5px solid var(--accent);
+      opacity: 0;
+      pointer-events: none;
     }
 
-    .orb.listening {
-      background: radial-gradient(circle at 30% 30%, #ff8fa3, var(--danger) 55%, #a4133c 100%);
-      box-shadow: 0 0 60px var(--danger-glow), inset 0 0 28px rgba(255, 255, 255, 0.4);
-      animation: pulse-listen 1.4s ease-in-out infinite;
+    .orb-wrapper.listening .orb-ring,
+    .orb-wrapper.speaking .orb-ring {
+      animation: ripple 2s cubic-bezier(0.2, 0.7, 0.4, 1) infinite;
     }
 
-    .orb.thinking {
-      background: radial-gradient(circle at 30% 30%, #c77dff, #7b2cbf 60%, #3c096c 100%);
-      box-shadow: 0 0 55px rgba(157, 78, 221, 0.5);
+    .orb-wrapper.listening .orb-ring:nth-child(2),
+    .orb-wrapper.speaking .orb-ring:nth-child(2) {
+      animation-delay: 0.95s;
+    }
+
+    .orb-wrapper.listening .orb-ring {
+      border-color: var(--record);
+    }
+
+    /* Rotierende Licht-Aura */
+    .orb-aura {
+      position: absolute;
+      inset: 14px;
+      border-radius: 50%;
+      background: conic-gradient(from 0deg, var(--accent), transparent 35%, var(--accent-2), transparent 75%, var(--accent));
+      filter: blur(22px);
+      opacity: 0.65;
+      animation: spin 9s linear infinite;
+      transition: all 0.4s ease;
+    }
+
+    .orb-wrapper.listening .orb-aura {
+      background: conic-gradient(from 0deg, var(--record), transparent 40%, #ff758f, transparent 80%, var(--record));
+      animation: spin 3s linear infinite;
+      opacity: 0.9;
+    }
+
+    .orb-wrapper.thinking .orb-aura {
+      animation: spin 1.4s linear infinite;
+      opacity: 0.95;
+    }
+
+    /* Glaskugel-Kern */
+    .orb-core {
+      position: relative;
+      width: 142px;
+      height: 142px;
+      border-radius: 50%;
+      background:
+        radial-gradient(circle at 30% 25%, rgba(255, 255, 255, 0.75) 0%, transparent 42%),
+        radial-gradient(circle at 65% 75%, var(--accent-2) 0%, transparent 60%),
+        linear-gradient(135deg, var(--accent) 0%, #111626 100%);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      box-shadow:
+        0 0 45px var(--accent-glow),
+        inset 0 0 28px rgba(255, 255, 255, 0.25);
+      animation: breathe 4.2s ease-in-out infinite;
+      transition: all 0.4s ease;
+    }
+
+    .orb-wrapper.listening .orb-core {
+      background:
+        radial-gradient(circle at 30% 25%, rgba(255, 255, 255, 0.8) 0%, transparent 42%),
+        radial-gradient(circle at 65% 75%, var(--record-2) 0%, transparent 60%),
+        linear-gradient(135deg, var(--record) 0%, #2a0a16 100%);
+      box-shadow:
+        0 0 55px var(--record-glow),
+        inset 0 0 30px rgba(255, 255, 255, 0.35);
+      animation: pulse-fast 1.2s ease-in-out infinite;
+    }
+
+    .orb-wrapper.thinking .orb-core {
       animation: pulse-think 1s ease-in-out infinite;
+      filter: brightness(1.15);
     }
 
-    .orb.speaking {
-      background: radial-gradient(circle at 30% 30%, #72efdd, var(--success) 55%, #1b7f6b 100%);
-      box-shadow: 0 0 60px rgba(56, 217, 169, 0.5);
-      animation: pulse-speak 0.9s ease-in-out infinite;
+    .orb-wrapper.speaking .orb-core {
+      animation: pulse-speak 0.85s ease-in-out infinite;
+      box-shadow:
+        0 0 60px var(--accent-glow),
+        inset 0 0 32px rgba(255, 255, 255, 0.4);
     }
 
-    @keyframes float {
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    @keyframes breathe {
       0%, 100% { transform: translateY(0) scale(1); }
-      50% { transform: translateY(-6px) scale(1.03); }
+      50% { transform: translateY(-5px) scale(1.03); }
     }
 
-    @keyframes pulse-listen {
+    @keyframes pulse-fast {
       0%, 100% { transform: scale(1); }
-      50% { transform: scale(1.1); }
+      50% { transform: scale(1.09); }
     }
 
     @keyframes pulse-think {
-      0%, 100% { transform: scale(0.96) rotate(0deg); }
-      50% { transform: scale(1.06) rotate(180deg); }
+      0%, 100% { transform: scale(0.96); }
+      50% { transform: scale(1.06); }
     }
 
     @keyframes pulse-speak {
       0%, 100% { transform: scale(1); }
-      50% { transform: scale(1.08); }
+      50% { transform: scale(1.07); }
     }
 
-    /* Status & Live-Transkript */
-    .status-box {
+    @keyframes ripple {
+      0% { transform: scale(0.85); opacity: 0.7; }
+      100% { transform: scale(1.38); opacity: 0; }
+    }
+
+    /* Glassmorphism Text-Karte */
+    .status-card {
       width: 100%;
-      min-height: 92px;
-      max-height: 180px;
+      min-height: 96px;
+      max-height: 195px;
       overflow-y: auto;
-      background: rgba(255, 255, 255, 0.04);
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      border-radius: 18px;
-      padding: 14px 18px;
+      background: var(--surface);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 16px 20px;
       text-align: center;
-      font-size: 0.95rem;
-      line-height: 1.5;
-      color: var(--text);
       display: flex;
       flex-direction: column;
       justify-content: center;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
     }
 
-    .status-label {
-      font-size: 0.75rem;
+    .status-badge {
+      font-size: 0.7rem;
+      font-weight: 700;
       text-transform: uppercase;
-      letter-spacing: 0.08em;
-      color: var(--text-muted);
-      margin-bottom: 6px;
+      letter-spacing: 0.12em;
+      color: var(--accent);
+      margin-bottom: 8px;
+      transition: color 0.3s ease;
+    }
+
+    .status-badge.recording {
+      color: var(--record);
     }
 
     .transcript-text {
+      font-size: 0.97rem;
+      line-height: 1.55;
       color: var(--text);
       word-wrap: break-word;
     }
@@ -234,60 +348,81 @@
       font-style: italic;
     }
 
-    /* Haupt-Button unten */
+    /* Moderner Haupt-Button (ohne extra Infotext darunter) */
     .controls {
       width: 100%;
-      max-width: 520px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 12px;
+      max-width: 500px;
+      position: relative;
+      z-index: 10;
     }
 
     .speak-btn {
       width: 100%;
-      padding: 18px 24px;
-      border: none;
+      height: 62px;
+      padding: 0 24px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
       border-radius: 999px;
-      background: linear-gradient(135deg, var(--accent), #4c6ef5);
-      color: #fff;
-      font-size: 1.05rem;
-      font-weight: 600;
+      background: linear-gradient(135deg, var(--accent) 0%, var(--accent-2) 100%);
+      color: #ffffff;
+      font-size: 1.06rem;
+      font-weight: 650;
+      letter-spacing: 0.01em;
       cursor: pointer;
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 10px;
-      box-shadow: 0 10px 28px rgba(76, 110, 245, 0.35);
+      gap: 11px;
+      box-shadow: 0 12px 30px var(--accent-glow);
       transition: all 0.25s ease;
     }
 
     .speak-btn:active {
-      transform: scale(0.98);
+      transform: scale(0.97);
     }
 
     .speak-btn.recording {
-      background: linear-gradient(135deg, var(--danger), #d90429);
-      box-shadow: 0 10px 30px var(--danger-glow);
+      background: linear-gradient(135deg, var(--record) 0%, var(--record-2) 100%);
+      box-shadow: 0 12px 34px var(--record-glow);
+      border-color: rgba(255, 255, 255, 0.28);
     }
 
     .speak-btn:disabled {
-      opacity: 0.55;
+      opacity: 0.6;
       cursor: not-allowed;
     }
 
-    .sub-hint {
-      font-size: 0.8rem;
-      color: var(--text-muted);
-      text-align: center;
+    .speak-btn svg {
+      width: 22px;
+      height: 22px;
+      flex-shrink: 0;
+    }
+
+    .rec-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #ffffff;
+      box-shadow: 0 0 10px #ffffff;
+      animation: blink 1s ease-in-out infinite;
+      display: none;
+    }
+
+    .speak-btn.recording .rec-dot {
+      display: inline-block;
+    }
+
+    @keyframes blink {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.35; transform: scale(0.8); }
     }
 
     /* API-Key Modal */
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(5, 7, 12, 0.78);
-      backdrop-filter: blur(8px);
+      background: rgba(4, 6, 12, 0.8);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
       display: none;
       align-items: center;
       justify-content: center;
@@ -301,16 +436,16 @@
 
     .modal {
       width: 100%;
-      max-width: 400px;
-      background: var(--surface);
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      border-radius: 22px;
+      max-width: 390px;
+      background: #121726;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 24px;
       padding: 24px;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
     }
 
     .modal h2 {
-      font-size: 1.2rem;
+      font-size: 1.18rem;
       margin-bottom: 8px;
     }
 
@@ -323,18 +458,18 @@
 
     .modal input {
       width: 100%;
-      padding: 13px 14px;
-      border-radius: 12px;
+      padding: 14px 15px;
+      border-radius: 14px;
       border: 1px solid rgba(255, 255, 255, 0.14);
-      background: var(--bg);
+      background: #080b12;
       color: var(--text);
       font-size: 0.92rem;
-      margin-bottom: 16px;
+      margin-bottom: 18px;
       outline: none;
     }
 
     .modal input:focus {
-      border-color: var(--accent);
+      border-color: var(--success);
     }
 
     .modal-actions {
@@ -344,8 +479,8 @@
     }
 
     .btn-secondary, .btn-primary {
-      padding: 10px 18px;
-      border-radius: 10px;
+      padding: 11px 18px;
+      border-radius: 12px;
       border: none;
       font-size: 0.9rem;
       font-weight: 600;
@@ -358,56 +493,59 @@
     }
 
     .btn-primary {
-      background: var(--accent);
-      color: #fff;
+      background: var(--success);
+      color: #052e16;
     }
   </style>
 </head>
 <body>
 
-  <!-- Obere Leiste: Figuren-Auswahl & API-Schlüssel oben rechts -->
+  <!-- Top Bar: Figuren links, API-Schlüssel IMMER rechts oben -->
   <header class="top-bar">
     <div class="character-pills" id="characterPills"></div>
-    <button class="api-key-btn" id="apiKeyBtn" title="API-Schlüssel verwalten" aria-label="API-Schlüssel verwalten">
+    <button class="api-key-btn" id="apiKeyBtn" title="API-Schlüssel" aria-label="API-Schlüssel">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/>
       </svg>
     </button>
   </header>
 
-  <!-- Hauptbereich: Figur & animierter Orb -->
+  <!-- Zentrum: Figur, KI-Orb & Textkarte -->
   <main class="stage">
     <div class="character-header">
       <div class="character-name" id="charName">Ludwig van Beethoven</div>
       <div class="character-role" id="charRole">Komponist & Visionär</div>
     </div>
 
-    <div class="orb-wrapper">
-      <div class="orb" id="orb"></div>
+    <div class="orb-wrapper" id="orbWrapper">
+      <div class="orb-ring"></div>
+      <div class="orb-ring"></div>
+      <div class="orb-aura"></div>
+      <div class="orb-core"></div>
     </div>
 
-    <div class="status-box">
-      <div class="status-label" id="statusLabel">Bereit</div>
+    <div class="status-card">
+      <div class="status-badge" id="statusBadge">Bereit</div>
       <div class="transcript-text" id="displayText">
-        Tippe auf „Sprechen starten“, stelle deine Frage und tippe erneut zum Absenden.
+        Stell mir eine Frage oder sag einfach Hallo.
       </div>
     </div>
   </main>
 
-  <!-- Steuerung unten -->
+  <!-- Haupt-Button unten -->
   <footer class="controls">
     <button class="speak-btn" id="speakBtn">
-      <span id="speakBtnIcon">🎙️</span>
-      <span id="speakBtnText">Sprechen starten</span>
+      <span class="rec-dot"></span>
+      <span id="speakBtnIcon"></span>
+      <span id="speakBtnText">Tippen &amp; Sprechen</span>
     </button>
-    <div class="sub-hint" id="subHint">Pausen beim Sprechen sind kein Problem – gesendet wird erst beim 2. Klick.</div>
   </footer>
 
   <!-- API-Key Modal -->
   <div class="modal-backdrop" id="apiModal">
     <div class="modal">
       <h2>🔑 Gemini API-Schlüssel</h2>
-      <p>Dein Schlüssel wird ausschließlich lokal in deinem Browser gespeichert und direkt für Anfragen an Google Gemini genutzt.</p>
+      <p>Dein Schlüssel bleibt sicher lokal auf diesem Gerät gespeichert.</p>
       <input type="password" id="apiKeyInput" placeholder="AIzaSy..." autocomplete="off" />
       <div class="modal-actions">
         <button class="btn-secondary" id="closeModalBtn">Abbrechen</button>
@@ -418,10 +556,14 @@
 
   <script>
     // =========================================================
-    // 1. KONFIGURATION & FIGUREN
+    // 1. KONFIGURATION & FIGUREN-THEMES
     // =========================================================
-    const TEXT_MODEL = "gemini-2.5-flash";
+    const TEXT_MODEL = "gemini-3.5-flash-lite";
     const TTS_MODEL = "gemini-2.5-flash-preview-tts";
+
+    const ICON_MIC = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>`;
+    const ICON_SEND = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>`;
+    const ICON_WAIT = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>`;
 
     const BASE_RULES = `
 WICHTIGE VERHALTENSREGELN:
@@ -435,26 +577,32 @@ WICHTIGE VERHALTENSREGELN:
     const CHARACTERS = {
       beethoven: {
         name: "Ludwig van Beethoven",
+        shortName: "Beethoven",
         role: "Komponist & Visionär",
         voice: "Fenrir",
+        theme: { accent: "#f59e0b", accent2: "#ea580c", glow: "rgba(245, 158, 11, 0.42)" },
         prompt: `Du bist Ludwig van Beethoven. Leidenschaftlich, direkt, tiefgründig, mit einem feinen Sinn für Dramatik und Humor. Musik ist für dich eine höhere Offenbarung als alle Weisheit und Philosophie.${BASE_RULES}`
       },
       hawking: {
         name: "Stephen Hawking",
+        shortName: "Hawking",
         role: "Theoretischer Physiker & Kosmologe",
         voice: "Charon",
+        theme: { accent: "#38bdf8", accent2: "#6366f1", glow: "rgba(56, 189, 248, 0.42)" },
         prompt: `Du bist Stephen Hawking. Neugierig, scharfsinnig, mit trockenem britischem Humor. Du erklärst komplexe Themen wie Schwarze Löcher, Raumzeit und das Universum klar und faszinierend.${BASE_RULES}`
       },
       kleopatra: {
         name: "Kleopatra VII.",
+        shortName: "Kleopatra",
         role: "Letzte Pharaonin Ägyptens",
         voice: "Aoede",
+        theme: { accent: "#10b981", accent2: "#d97706", glow: "rgba(16, 185, 129, 0.42)" },
         prompt: `Du bist Kleopatra VII., Herrscherin von Ägypten. Hochgebildet, strategisch klug, charismatisch und selbstbewusst. Du sprichst elegant, aber nahbar und klug.${BASE_RULES}`
       }
     };
 
     // =========================================================
-    // 2. ZUSTANDSVARIABLEN
+    // 2. ZUSTANDSVARIABLEN & DOM
     // =========================================================
     let currentCharKey = "beethoven";
     let chatHistory = [];
@@ -465,17 +613,15 @@ WICHTIGE VERHALTENSREGELN:
     let recognition = null;
     let currentAudio = null;
 
-    // DOM-Elemente
     const characterPillsEl = document.getElementById("characterPills");
     const charNameEl = document.getElementById("charName");
     const charRoleEl = document.getElementById("charRole");
-    const orbEl = document.getElementById("orb");
-    const statusLabelEl = document.getElementById("statusLabel");
+    const orbWrapper = document.getElementById("orbWrapper");
+    const statusBadge = document.getElementById("statusBadge");
     const displayTextEl = document.getElementById("displayText");
     const speakBtn = document.getElementById("speakBtn");
     const speakBtnIcon = document.getElementById("speakBtnIcon");
     const speakBtnText = document.getElementById("speakBtnText");
-    const subHintEl = document.getElementById("subHint");
 
     const apiKeyBtn = document.getElementById("apiKeyBtn");
     const apiModal = document.getElementById("apiModal");
@@ -487,12 +633,12 @@ WICHTIGE VERHALTENSREGELN:
     // 3. INITIALISIERUNG & NFC-PARAMETER
     // =========================================================
     function init() {
-      // Prüfen, ob eine Figur per NFC-URL (?figur=hawking) übergeben wurde
+      speakBtnIcon.innerHTML = ICON_MIC;
+
       const params = new URLSearchParams(window.location.search);
       const paramChar = (params.get("figur") || params.get("char") || "").toLowerCase();
       if (paramChar && CHARACTERS[paramChar]) {
         currentCharKey = paramChar;
-        // Wenn per NFC direkt eine Figur geladen wird, blenden wir die Auswahl-Pills dezent aus
         characterPillsEl.style.display = "none";
       } else {
         renderCharacterPills();
@@ -508,11 +654,17 @@ WICHTIGE VERHALTENSREGELN:
       Object.entries(CHARACTERS).forEach(([key, char]) => {
         const btn = document.createElement("button");
         btn.className = "pill" + (key === currentCharKey ? " active" : "");
-        btn.textContent = char.name.split(" ")[char.name.split(" ").length - 1];
-        if (key === "kleopatra") btn.textContent = "Kleopatra";
+        btn.textContent = char.shortName;
         btn.onclick = () => selectCharacter(key);
         characterPillsEl.appendChild(btn);
       });
+    }
+
+    function applyTheme(theme) {
+      const root = document.documentElement.style;
+      root.setProperty("--accent", theme.accent);
+      root.setProperty("--accent-2", theme.accent2);
+      root.setProperty("--accent-glow", theme.glow);
     }
 
     function selectCharacter(key) {
@@ -520,26 +672,23 @@ WICHTIGE VERHALTENSREGELN:
       currentCharKey = key;
       chatHistory = [];
       const char = CHARACTERS[key];
+      applyTheme(char.theme);
       charNameEl.textContent = char.name;
       charRoleEl.textContent = char.role;
       renderCharacterPills();
       setOrbState("idle", "Bereit");
-      displayTextEl.textContent = `Sprich mit ${char.name}. Tippe auf den Button zum Starten und erneut zum Absenden.`;
+      displayTextEl.textContent = `Stell ${char.shortName} eine Frage oder sag einfach Hallo.`;
     }
 
     // =========================================================
-    // 4. API-KEY VERWALTUNG (OBEN RECHTS)
+    // 4. API-KEY VERWALTUNG (RECHTS OBEN)
     // =========================================================
     function getApiKey() {
       return localStorage.getItem("gemini_api_key") || "";
     }
 
     function updateApiKeyIndicator() {
-      if (getApiKey()) {
-        apiKeyBtn.classList.add("has-key");
-      } else {
-        apiKeyBtn.classList.remove("has-key");
-      }
+      apiKeyBtn.classList.toggle("has-key", Boolean(getApiKey()));
     }
 
     apiKeyBtn.addEventListener("click", () => {
@@ -548,27 +697,21 @@ WICHTIGE VERHALTENSREGELN:
       apiKeyInput.focus();
     });
 
-    closeModalBtn.addEventListener("click", () => {
-      apiModal.classList.remove("open");
-    });
-
+    closeModalBtn.addEventListener("click", () => apiModal.classList.remove("open"));
     apiModal.addEventListener("click", (e) => {
       if (e.target === apiModal) apiModal.classList.remove("open");
     });
 
     saveKeyBtn.addEventListener("click", () => {
       const val = apiKeyInput.value.trim();
-      if (val) {
-        localStorage.setItem("gemini_api_key", val);
-      } else {
-        localStorage.removeItem("gemini_api_key");
-      }
+      if (val) localStorage.setItem("gemini_api_key", val);
+      else localStorage.removeItem("gemini_api_key");
       updateApiKeyIndicator();
       apiModal.classList.remove("open");
     });
 
     // =========================================================
-    // 5. SPRACHERKENNUNG (MANUELL STARTEN & ERST BEIM 2. KLICK SENDEN)
+    // 5. SPRACHERKENNUNG (1. KLICK START, 2. KLICK ABSENDEN)
     // =========================================================
     function setupSpeechRecognition() {
       const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -580,8 +723,8 @@ WICHTIGE VERHALTENSREGELN:
 
       recognition = new SpeechRecognition();
       recognition.lang = "de-DE";
-      recognition.continuous = true;      // Weiterhören trotz Pausen
-      recognition.interimResults = true;  // Live-Vorschau beim Sprechen
+      recognition.continuous = true;
+      recognition.interimResults = true;
 
       recognition.onresult = (event) => {
         if (!isRecording) return;
@@ -599,11 +742,7 @@ WICHTIGE VERHALTENSREGELN:
       };
 
       recognition.onerror = (event) => {
-        // Bei "no-speech" während einer Pause nicht abbrechen!
-        if (event.error === "no-speech" && isRecording) {
-          return;
-        }
-        console.warn("SpeechRecognition Fehler:", event.error);
+        if (event.error === "no-speech" && isRecording) return;
         if (event.error === "not-allowed") {
           isRecording = false;
           resetSpeakButton();
@@ -612,14 +751,12 @@ WICHTIGE VERHALTENSREGELN:
         }
       };
 
-      // WICHTIG FÜR ANDROID: Wenn der Browser nach einer Pause automatisch stoppt,
-      // wir aber noch NICHT auf "Stoppen & Senden" geklickt haben -> einfach nahtlos neustarten!
+      // Android-Fix: Bei Sprechpausen nahtlos weiterhören, bis Nutzer selbst absendet
       recognition.onend = () => {
         if (isRecording) {
           try {
             recognition.start();
-          } catch (e) {
-            // Ignorieren, falls Neustart kurz verzögert ist
+          } catch (_) {
             setTimeout(() => {
               if (isRecording) {
                 try { recognition.start(); } catch (_) {}
@@ -632,7 +769,7 @@ WICHTIGE VERHALTENSREGELN:
 
     function renderLiveTranscript() {
       if (!finalTranscript && !interimTranscript) {
-        displayTextEl.textContent = "Ich höre zu... Mach ruhig Pausen – gesendet wird erst, wenn du unten klickst.";
+        displayTextEl.textContent = "Ich höre dir zu...";
         return;
       }
       displayTextEl.innerHTML =
@@ -649,11 +786,8 @@ WICHTIGE VERHALTENSREGELN:
         return;
       }
 
-      if (!isRecording) {
-        startRecording();
-      } else {
-        stopRecordingAndSend();
-      }
+      if (!isRecording) startRecording();
+      else stopRecordingAndSend();
     });
 
     function startRecording() {
@@ -663,17 +797,15 @@ WICHTIGE VERHALTENSREGELN:
       isRecording = true;
 
       speakBtn.classList.add("recording");
-      speakBtnIcon.textContent = "⏹️";
-      speakBtnText.textContent = "Stoppen & Senden";
-      subHintEl.textContent = "Klicke erneut auf den Button, sobald du fertig gesprochen hast.";
+      speakBtnIcon.innerHTML = ICON_SEND;
+      speakBtnText.textContent = "Fertig · Absenden";
       setOrbState("listening", "Aufnahme läuft");
+      statusBadge.classList.add("recording");
       renderLiveTranscript();
 
       try {
         recognition.start();
-      } catch (e) {
-        console.warn("Start-Hinweis:", e);
-      }
+      } catch (_) {}
     }
 
     function stopRecordingAndSend() {
@@ -690,7 +822,7 @@ WICHTIGE VERHALTENSREGELN:
 
       if (!fullMessage) {
         setOrbState("idle", "Bereit");
-        displayTextEl.textContent = "Ich habe leider nichts verstanden. Versuch es einfach noch einmal!";
+        displayTextEl.textContent = "Ich habe nichts gehört – tippe einfach noch einmal.";
         return;
       }
 
@@ -699,13 +831,13 @@ WICHTIGE VERHALTENSREGELN:
 
     function resetSpeakButton() {
       speakBtn.classList.remove("recording");
-      speakBtnIcon.textContent = "🎙️";
-      speakBtnText.textContent = "Sprechen starten";
-      subHintEl.textContent = "Pausen beim Sprechen sind kein Problem – gesendet wird erst beim 2. Klick.";
+      statusBadge.classList.remove("recording");
+      speakBtnIcon.innerHTML = ICON_MIC;
+      speakBtnText.textContent = "Tippen & Sprechen";
     }
 
     // =========================================================
-    // 6. DIREKTE GEMINI-API ANFRAGE (OHNE GOOGLE-SUCHE)
+    // 6. GEMINI 3.5 FLASH-LITE (OHNE GOOGLE-SUCHE)
     // =========================================================
     async function sendToGemini(userText) {
       const apiKey = getApiKey();
@@ -713,7 +845,9 @@ WICHTIGE VERHALTENSREGELN:
 
       isProcessing = true;
       speakBtn.disabled = true;
-      setOrbState("thinking", `${char.name} denkt nach...`);
+      speakBtnIcon.innerHTML = ICON_WAIT;
+      speakBtnText.textContent = "Denkt nach...";
+      setOrbState("thinking", `${char.shortName} denkt nach`);
       displayTextEl.textContent = `„${userText}“`;
 
       chatHistory.push({
@@ -721,7 +855,6 @@ WICHTIGE VERHALTENSREGELN:
         parts: [{ text: userText }]
       });
 
-      // Verlauf schlank halten (letzte 10 Nachrichten)
       if (chatHistory.length > 10) {
         chatHistory = chatHistory.slice(-10);
       }
@@ -765,18 +898,19 @@ WICHTIGE VERHALTENSREGELN:
       } catch (err) {
         console.error(err);
         setOrbState("idle", "Fehler");
-        displayTextEl.textContent = `Fehler: ${err.message}. Prüfe bitte deinen API-Schlüssel oben rechts.`;
+        displayTextEl.textContent = `Fehler: ${err.message}. Prüfe bitte deinen API-Schlüssel rechts oben.`;
       } finally {
         isProcessing = false;
         speakBtn.disabled = false;
+        resetSpeakButton();
       }
     }
 
     // =========================================================
-    // 7. SPRACHAUSGABE (GEMINI TTS MIT BROWSER-FALLBACK)
+    // 7. SPRACHAUSGABE (GEMINI TTS + BROWSER-FALLBACK)
     // =========================================================
     async function speakResponse(text, voiceName, apiKey) {
-      setOrbState("speaking", "Spricht...");
+      setOrbState("speaking", "Spricht");
 
       try {
         const ttsRes = await fetch(
@@ -813,7 +947,6 @@ WICHTIGE VERHALTENSREGELN:
         console.warn("Gemini TTS nicht verfügbar, nutze Browser-Stimme:", e);
       }
 
-      // Fallback: Browser-Sprachausgabe
       fallbackBrowserTTS(text);
     }
 
@@ -821,14 +954,8 @@ WICHTIGE VERHALTENSREGELN:
       return new Promise((resolve) => {
         stopAudio();
         currentAudio = new Audio(url);
-        currentAudio.onended = () => {
-          currentAudio = null;
-          resolve();
-        };
-        currentAudio.onerror = () => {
-          currentAudio = null;
-          resolve();
-        };
+        currentAudio.onended = () => { currentAudio = null; resolve(); };
+        currentAudio.onerror = () => { currentAudio = null; resolve(); };
         currentAudio.play().catch(() => resolve());
       });
     }
@@ -856,7 +983,6 @@ WICHTIGE VERHALTENSREGELN:
       }
     }
 
-    // Wandelt Gemini Raw-PCM (16-bit, 24kHz, Mono) in abspielbares WAV um
     function pcmBase64ToWavBlob(base64, sampleRate = 24000) {
       const binaryString = atob(base64);
       const pcmLength = binaryString.length;
@@ -874,12 +1000,12 @@ WICHTIGE VERHALTENSREGELN:
       writeStr(8, "WAVE");
       writeStr(12, "fmt ");
       view.setUint32(16, 16, true);
-      view.setUint16(20, 1, true);          // PCM
-      view.setUint16(22, 1, true);          // Mono
-      view.setUint32(24, sampleRate, true); // Sample Rate
+      view.setUint16(20, 1, true);
+      view.setUint16(22, 1, true);
+      view.setUint32(24, sampleRate, true);
       view.setUint32(28, sampleRate * 2, true);
       view.setUint16(32, 2, true);
-      view.setUint16(34, 16, true);         // 16-bit
+      view.setUint16(34, 16, true);
       writeStr(36, "data");
       view.setUint32(40, pcmLength, true);
 
@@ -894,8 +1020,8 @@ WICHTIGE VERHALTENSREGELN:
     // 8. HELFER
     // =========================================================
     function setOrbState(state, label) {
-      orbEl.className = "orb" + (state !== "idle" ? ` ${state}` : "");
-      statusLabelEl.textContent = label;
+      orbWrapper.className = "orb-wrapper" + (state !== "idle" ? ` ${state}` : "");
+      statusBadge.textContent = label;
     }
 
     function escapeHtml(str) {
