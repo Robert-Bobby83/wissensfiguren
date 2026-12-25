@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WissensFiguren LIVE</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #0d1117;
+            color: #c9d1d9;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+        }
+        h1 { color: #f0f6fc; }
+        .controls { margin-top: 20px; }
+        button {
+            background-color: #238636;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            font-size: 16px;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+        button:hover { background-color: #2ea043; }
+        #status { margin-top: 15px; font-size: 14px; color: #8b949e; }
+    </style>
+</head>
+<body>
+
+    <h1 id="persona-title">WissensFiguren LIVE</h1>
+    <div id="status">Warte auf Aktivierung...</div>
+
+    <div class="controls">
+        <button id="start-btn">Sitzung starten</button>
+    </div>
+
+    <script>
+        const personas = {
+            'beethoven': {
+                name: 'Ludwig van Beethoven',
+                prompt: 'Du bist Ludwig van Beethoven. Antworte leidenschaftlich, tiefgründig und oft melancholisch auf Deutsch.'
+            },
+            'hawking': {
+                name: 'Stephen Hawking',
+                prompt: 'Du bist Stephen Hawking. Erkläre komplexe physikalische Zusammenhänge brillant, aber verständlich auf Deutsch.'
+            },
+            'cleopatra': {
+                name: 'Cleopatra',
+                prompt: 'Du bist Cleopatra. Antworte strategisch, königlich und selbstbewusst auf Deutsch.'
+            }
+        };
+
+        const params = new URLSearchParams(window.location.search);
+        const figurKey = params.get('figur') || 'beethoven';
+        const activePersona = personas[figurKey] || personas['beethoven'];
+
+        document.getElementById('persona-title').innerText = activePersona.name;
+
+        document.getElementById('start-btn').addEventListener('click', () => {
+            document.getElementById('status').innerText = 'Verbindung aufgebaut mit ' + activePersona.name + '...';
+        });
+    </script>
+</body>
+</html>
